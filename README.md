@@ -1,5 +1,9 @@
 # 🎮 MineControl
 
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Mineflayer](https://img.shields.io/badge/Powered%20by-Mineflayer-4B9CD3)](https://github.com/PrismarineJS/mineflayer)
+
 > A web-controlled Mineflayer bot with live JS eval, hot-reload plugin system, real-time 3D world viewer, and a Discord chat bridge.
 
 Control a Minecraft bot entirely from your browser. Write and reload plugins without ever restarting the server. Chat between Minecraft and Discord in real time.
@@ -51,7 +55,7 @@ Never hardcode secrets in your code. Use environment variables instead:
 | `PORT` | Web panel port (default: `3000`) |
 | `VIEWER_PORT` | World viewer port (default: `3001`) |
 
-For local development create a `.env` file:
+For local development, copy `.env.example` to `.env` and fill in your values (the server loads it automatically with `dotenv`):
 ```
 PANEL_PASSWORD=yourpassword
 DISCORD_TOKEN=your_token
@@ -72,8 +76,8 @@ Plugins live in the `plugins/` folder. The server watches this folder — any fi
 | Plugin | Description |
 |---|---|
 | `auto-login.js` | Auto sends `/login <password>` for AuthMe servers |
-| `auto-respond.js` | Responds to `!pos` and `!health` commands in chat |
-| `auto-8b8t.js` | Auto sends `/8b8t` when bot is on the login island |
+| `auto-afk.js` | Jumps every 30 seconds so the bot doesn't get kicked for being AFK |
+| `8b8t.js` | Auto sends `/8b8t` when bot is on the login island |
 
 ### Writing a Plugin
 
@@ -155,10 +159,11 @@ MineControl/
 ├── server.js            # Express + WebSocket server, bot & plugin manager
 ├── discord-bridge.js    # Discord chat bridge
 ├── package.json
+├── .env.example         # Environment variable template
 ├── plugins/
 │   ├── auto-login.js    # Auto /login for cracked servers
-│   ├── auto-respond.js  # Responds to chat commands
-│   └── auto-8b8t.js     # Auto /8b8t on login island
+│   ├── auto-afk.js      # Anti-AFK jump loop
+│   └── 8b8t.js          # Auto /8b8t on login island
 └── public/
     └── index.html       # Web control panel
 ```
@@ -190,3 +195,9 @@ To keep it awake 24/7 for free, use [UptimeRobot](https://uptimerobot.com):
 - [Express](https://expressjs.com) — Web server
 - [chokidar](https://github.com/paulmillr/chokidar) — File watcher for hot-reload
 - [CodeMirror](https://codemirror.net) — In-browser code editor
+
+---
+
+## 📄 License
+
+MIT © [0xPwnd](https://github.com/0xpwnd69-py) — see [LICENSE](LICENSE).
