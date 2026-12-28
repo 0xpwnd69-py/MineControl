@@ -317,6 +317,7 @@ app.post('/api/command', (req, res) => {
   }
 });
 app.get('/ping', (req, res) => res.send('pong'));
+app.get('/api/socket-session', (req, res) => res.status(204).end());
 app.get('/api/status', (req, res) => {
   res.json(getBotStatus());
 });

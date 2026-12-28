@@ -173,7 +173,7 @@ MineControl/
 
 ## Panel access
 
-The control panel listens on IPv4 loopback. Sign in before using the live log stream. Its WebSocket handshake checks the panel origin and the session cookie issued when the dashboard loads.
+The control panel listens on IPv4 loopback. Sign in before using the live log stream. Its WebSocket handshake checks the panel origin and a session cookie that the dashboard refreshes before connecting.
 
 The optional Prismarine viewer is a separate listener without panel authentication. Leave it disabled on shared networks. Enable it only in an isolated environment where you control access to the viewer port.
 

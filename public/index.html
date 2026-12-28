@@ -743,8 +743,19 @@
 let ws, reconnectTimer;
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 
-function connectWS() {
-  ws = new WebSocket(wsUrl);
+async function connectWS() {
+  try {
+    const session = await fetch('/api/socket-session', { cache: 'no-store' });
+    if (session.status === 401 || session.status === 403) {
+      document.getElementById('ws-status').title = 'Reload the panel and sign in to resume live logs.';
+      return;
+    }
+    if (!session.ok) throw new Error('Session request failed');
+    ws = new WebSocket(wsUrl);
+  } catch {
+    reconnectTimer = setTimeout(connectWS, 2000);
+    return;
+  }
 
   ws.onopen = () => {
     document.getElementById('ws-dot').classList.add('ok');
@@ -1126,8 +1137,6 @@ function toggleViewerPerspective() {
 // Fetch initial viewer status
 fetch('/api/viewer').then(r => r.json()).then(d => updateViewerUI(d.active, d.port));
 
-// Handle viewer_status WS events (add to existing ws.onmessage)
-const _origOnMessage = ws.onmessage;
 </script>
 </body>
 </html>

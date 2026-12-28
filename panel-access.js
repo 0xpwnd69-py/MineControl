@@ -60,7 +60,7 @@ function createPanelAccess(password, port) {
     }
     res.set('Cache-Control', 'no-store');
     res.set('X-Frame-Options', 'DENY');
-    if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html')) {
+    if (req.method === 'GET' && req.path === '/api/socket-session') {
       res.set('Set-Cookie', `${COOKIE_NAME}=${session}; Path=${SOCKET_PATH}; HttpOnly; SameSite=Strict`);
     }
     return next();

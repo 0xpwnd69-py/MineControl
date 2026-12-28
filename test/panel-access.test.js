@@ -38,7 +38,10 @@ test('challenges protected routes and issues a scoped cookie after dashboard aut
   assert.equal(unauthenticated.statusCode, 401);
   assert.match(unauthenticated.headers['WWW-Authenticate'], /^Basic /);
   assert.equal(request(access, { headers: { authorization: 'Basic abc' } }).statusCode, 401);
-  const authenticated = request(access, { headers: { authorization } });
+  const dashboard = request(access, { headers: { authorization } });
+  assert.equal(dashboard.proceeded, true);
+  assert.equal(dashboard.headers['Set-Cookie'], undefined);
+  const authenticated = request(access, { path: '/api/socket-session', headers: { authorization } });
   assert.equal(authenticated.proceeded, true);
   assert.match(authenticated.headers['Set-Cookie'], /; Path=\/ws; HttpOnly; SameSite=Strict$/);
   assert.equal(authenticated.headers['Cache-Control'], 'no-store');
@@ -61,11 +64,22 @@ test('accepts authenticated requests only for the configured local host and brow
 
 test('the live stream accepts the dashboard session on its exact origin and path', () => {
   const { access, authorization } = panel();
-  const cookie = request(access, { headers: { authorization } }).headers['Set-Cookie'].split(';')[0];
+  const cookie = request(access, { path: '/api/socket-session', headers: { authorization } }).headers['Set-Cookie'].split(';')[0];
   const headers = { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000', cookie };
   assert.equal(access.permitsUpgrade({ url: '/ws', headers }), true);
   assert.equal(access.permitsUpgrade({ url: '/ws', headers: { ...headers, cookie: undefined } }), false);
   assert.equal(access.permitsUpgrade({ url: '/ws', headers: { ...headers, origin: undefined } }), false);
   assert.equal(access.permitsUpgrade({ url: '/ws', headers: { ...headers, origin: 'http://localhost:3000' } }), false);
   assert.equal(access.permitsUpgrade({ url: '/', headers }), false);
+});
+
+test('a restarted panel requires a fresh socket session', () => {
+  const before = panel();
+  const after = panel();
+  const issueCookie = ({ access, authorization }) => request(access, {
+    path: '/api/socket-session', headers: { authorization },
+  }).headers['Set-Cookie'].split(';')[0];
+  const headers = { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' };
+  assert.equal(after.access.permitsUpgrade({ url: '/ws', headers: { ...headers, cookie: issueCookie(before) } }), false);
+  assert.equal(after.access.permitsUpgrade({ url: '/ws', headers: { ...headers, cookie: issueCookie(after) } }), true);
 });
