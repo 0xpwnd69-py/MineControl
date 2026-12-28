@@ -33,7 +33,7 @@ Control a Minecraft bot entirely from your browser. Write and reload plugins wit
 ```bash
 git clone https://github.com/0xpwnd69-py/MineControl
 cd MineControl
-npm install
+npm ci
 cp .env.example .env
 # Set PANEL_PASSWORD in .env before starting the panel.
 npm start
