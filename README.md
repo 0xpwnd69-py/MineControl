@@ -1,6 +1,6 @@
 # 🎮 MineControl
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Mineflayer](https://img.shields.io/badge/Powered%20by-Mineflayer-4B9CD3)](https://github.com/PrismarineJS/mineflayer)
 
@@ -28,16 +28,18 @@ Control a Minecraft bot entirely from your browser. Write and reload plugins wit
 
 ## 🚀 Quick Start
 
-**Requirements:** [Node.js](https://nodejs.org) v18 or higher
+**Requirements:** [Node.js](https://nodejs.org) 22 or newer
 
 ```bash
 git clone https://github.com/0xpwnd69-py/MineControl
 cd MineControl
 npm install
+cp .env.example .env
+# Set PANEL_PASSWORD in .env before starting the panel.
 npm start
 ```
 
-Open **http://localhost:3000** in your browser, fill in your server details and click **Connect**.
+Open **http://127.0.0.1:3000** and sign in with the password from `.env`. The HTTP Basic username can be any non-sensitive label. Fill in the server details and click **Connect**.
 
 ---
 
@@ -47,23 +49,22 @@ Never hardcode secrets in your code. Use environment variables instead:
 
 | Variable | Description |
 |---|---|
-| `PANEL_PASSWORD` | Password to access the web control panel |
+| `PANEL_PASSWORD` | Required unique password, at least 16 characters |
 | `DISCORD_TOKEN` | Your Discord bot token |
 | `DISCORD_CHANNEL_ID` | Channel ID for the chat bridge |
 | `DISCORD_WEBHOOK_URL` | Webhook URL for nicer looking messages (optional) |
 | `MC_PASSWORD` | Minecraft account password for auto-login |
-| `PORT` | Web panel port (default: `3000`) |
-| `VIEWER_PORT` | World viewer port (default: `3001`) |
+| `PORT` | Loopback-only panel port (default: `3000`) |
+| `ENABLE_WORLD_VIEWER` | Set to `1` to explicitly start the optional world viewer on bot connect |
+| `VIEWER_PORT` | Optional viewer port (default: the panel port plus one) |
 
 For local development, copy `.env.example` to `.env` and fill in your values (the server loads it automatically with `dotenv`):
 ```
-PANEL_PASSWORD=yourpassword
+PANEL_PASSWORD=
 DISCORD_TOKEN=your_token
 DISCORD_CHANNEL_ID=your_channel_id
 MC_PASSWORD=your_mc_password
 ```
-
-For hosting add these in your hosting provider's dashboard.
 
 ---
 
@@ -170,19 +171,13 @@ MineControl/
 
 ---
 
-## ☁️ Hosting on Render (free)
+## Panel access
 
-1. Push your code to GitHub (never commit secrets!)
-2. Go to [render.com](https://render.com) → sign up with GitHub
-3. New → Web Service → select your repo
-4. Set **Build Command** to `npm install` and **Start Command** to `node server.js`
-5. Add all your environment variables in the dashboard
-6. Deploy!
+The control panel listens on IPv4 loopback. Sign in before using the live log stream. Its WebSocket handshake checks the panel origin and a session cookie that the dashboard refreshes before connecting.
 
-To keep it awake 24/7 for free, use [UptimeRobot](https://uptimerobot.com):
-- Monitor Type: `HTTP(s)`
-- URL: `https://your-app.onrender.com/ping`
-- Interval: `5 minutes`
+The optional Prismarine viewer is a separate listener without panel authentication. Leave it disabled on shared networks. Enable it only in an isolated environment where you control access to the viewer port.
+
+Run `npm test` to check the panel's HTTP and WebSocket access rules. These tests use mock requests and do not connect the bot to a server.
 
 ---
 

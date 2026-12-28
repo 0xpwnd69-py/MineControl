@@ -716,8 +716,8 @@
             <line x1="2" y1="12" x2="22" y2="12"/>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
           </svg>
-          <span style="font-size:13px">Connect the bot to start the world viewer</span>
-          <span style="font-size:11px;color:var(--text-dim)">Viewer runs on port <span id="viewer-port-label">3001</span></span>
+          <span id="viewer-offline-message" style="font-size:13px">World viewer is disabled in server settings</span>
+          <span id="viewer-port-info" hidden style="font-size:11px;color:var(--text-dim)">Viewer runs on port <span id="viewer-port-label"></span></span>
         </div>
         <div id="viewer-online" style="display:none;flex:1;flex-direction:column;">
           <div style="padding:6px 12px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;">
@@ -741,10 +741,21 @@
 <script>
 // ── WS ────────────────────────────────────────────────────────────────────────
 let ws, reconnectTimer;
-const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 
-function connectWS() {
-  ws = new WebSocket(wsUrl);
+async function connectWS() {
+  try {
+    const session = await fetch('/api/socket-session', { cache: 'no-store' });
+    if (session.status === 401 || session.status === 403) {
+      document.getElementById('ws-status').title = 'Reload the panel and sign in to resume live logs.';
+      return;
+    }
+    if (!session.ok) throw new Error('Session request failed');
+    ws = new WebSocket(wsUrl);
+  } catch {
+    reconnectTimer = setTimeout(connectWS, 2000);
+    return;
+  }
 
   ws.onopen = () => {
     document.getElementById('ws-dot').classList.add('ok');
@@ -1094,8 +1105,12 @@ refreshPluginList();
 let viewerPort = null;
 
 function updateViewerUI(active, port) {
+  viewerPort = port;
+  document.getElementById('viewer-offline-message').textContent = port
+    ? 'Connect the bot to start the world viewer'
+    : 'World viewer is disabled in server settings';
+  document.getElementById('viewer-port-info').hidden = !port;
   if (port) {
-    viewerPort = port;
     document.getElementById('viewer-port-label').textContent = port;
     document.getElementById('viewer-port-label2').textContent = port;
     const url = `http://${location.hostname}:${port}`;
@@ -1122,8 +1137,6 @@ function toggleViewerPerspective() {
 // Fetch initial viewer status
 fetch('/api/viewer').then(r => r.json()).then(d => updateViewerUI(d.active, d.port));
 
-// Handle viewer_status WS events (add to existing ws.onmessage)
-const _origOnMessage = ws.onmessage;
 </script>
 </body>
 </html>
