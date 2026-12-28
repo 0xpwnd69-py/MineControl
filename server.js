@@ -1,4 +1,12 @@
 require('dotenv').config();
+const { createPanelAccess, portNumber } = require('./panel-access');
+
+const PORT = portNumber(process.env.PORT || 3000, 'PORT');
+const VIEWER_ENABLED = process.env.ENABLE_WORLD_VIEWER === '1';
+const VIEWER_PORT = VIEWER_ENABLED ? portNumber(process.env.VIEWER_PORT || PORT + 1, 'VIEWER_PORT') : null;
+if (VIEWER_PORT === PORT) throw new Error('VIEWER_PORT must differ from PORT.');
+const access = createPanelAccess(process.env.PANEL_PASSWORD, PORT);
+
 const express = require('express');
 const http = require('http');
 const WebSocket = require('ws');
@@ -12,37 +20,20 @@ const { initDiscord, sendToDiscord, setBot } = require('./discord-bridge');
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+const wss = new WebSocket.Server({ noServer: true, maxPayload: 16 * 1024 });
 
-// ─── Basic Auth ───────────────────────────────────────────────────────────────
-const PANEL_PASSWORD = process.env.PANEL_PASSWORD || 'changeme';
-
-app.use((req, res, next) => {
-  // Allow ping through without auth
-  if (req.path === '/ping') return next();
-
-  const auth = req.headers['authorization'];
-  if (!auth) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="MineControl"');
-    return res.status(401).send('Authentication required');
+server.on('upgrade', (req, socket, head) => {
+  if (!access.permitsUpgrade(req)) {
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    return;
   }
-
-  const [, encoded] = auth.split(' ');
-  const [, password] = Buffer.from(encoded, 'base64').toString().split(':');
-
-  if (password !== PANEL_PASSWORD) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="MineControl"');
-    return res.status(401).send('Wrong password');
-  }
-
-  next();
+  wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
 });
 
+app.use(access.http);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const PORT = process.env.PORT || 3000;
-const VIEWER_PORT = parseInt(process.env.VIEWER_PORT || (parseInt(PORT) + 1));
 const PLUGINS_DIR = path.join(__dirname, 'plugins');
 
 // ─── State ───────────────────────────────────────────────────────────────────
@@ -206,7 +197,7 @@ function createBot(config) {
       bot.pathfinder.setMovements(movements);
 
       // Start prismarine-viewer (only once — reuses server on reconnect)
-      if (!viewerStarted) {
+      if (VIEWER_ENABLED && !viewerStarted) {
         try {
           mineflayerViewer(bot, { port: VIEWER_PORT, firstPerson: false });
           viewerStarted = true;
@@ -216,7 +207,7 @@ function createBot(config) {
         } catch (err) {
           log('warn', `Viewer failed to start: ${err.message}`, 'viewer');
         }
-      } else {
+      } else if (viewerStarted) {
         // Viewer already running, just update the bot it's attached to
         viewerActive = true;
         log('info', `🌍 World viewer reattached at http://localhost:${VIEWER_PORT}`, 'viewer');
@@ -415,7 +406,9 @@ initDiscord(log);
 loadAllPlugins();
 watchPlugins();
 
-server.listen(PORT, () => {
-  log('info', `🌐 Control panel running at http://localhost:${PORT}`, 'system');
-  log('info', `🌍 World viewer will start at http://localhost:${VIEWER_PORT} once bot connects`, 'system');
+server.listen(PORT, '127.0.0.1', () => {
+  log('info', `🌐 Control panel running at http://127.0.0.1:${PORT}`, 'system');
+  if (VIEWER_ENABLED) {
+    log('warn', `World viewer on port ${VIEWER_PORT} is a separate, unauthenticated listener.`, 'viewer');
+  }
 });
