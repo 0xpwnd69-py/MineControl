@@ -1,6 +1,6 @@
 # 🎮 MineControl
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Mineflayer](https://img.shields.io/badge/Powered%20by-Mineflayer-4B9CD3)](https://github.com/PrismarineJS/mineflayer)
 
@@ -28,7 +28,7 @@ Control a Minecraft bot entirely from your browser. Write and reload plugins wit
 
 ## 🚀 Quick Start
 
-**Requirements:** [Node.js](https://nodejs.org) v18 or higher
+**Requirements:** [Node.js](https://nodejs.org) 22 or newer
 
 ```bash
 git clone https://github.com/0xpwnd69-py/MineControl
@@ -176,6 +176,8 @@ MineControl/
 The control panel listens on IPv4 loopback. Sign in before using the live log stream. Its WebSocket handshake checks the panel origin and the session cookie issued when the dashboard loads.
 
 The optional Prismarine viewer is a separate listener without panel authentication. Leave it disabled on shared networks. Enable it only in an isolated environment where you control access to the viewer port.
+
+Run `npm test` to check the panel's HTTP and WebSocket access rules. These tests use mock requests and do not connect the bot to a server.
 
 ---
 

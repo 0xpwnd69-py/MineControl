@@ -9,7 +9,7 @@
     "url": "git+https://github.com/0xpwnd69-py/MineControl.git"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node server.js",
